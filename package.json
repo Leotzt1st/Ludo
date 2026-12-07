@@ -20,7 +20,8 @@
     "test:performance": "node scripts/simulate.js 100",
     "simulate": "node scripts/simulate.js",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:firefox": "node scripts/firefox.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

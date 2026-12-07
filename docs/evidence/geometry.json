@@ -1,0 +1,163 @@
+[
+  {
+    "players": 2,
+    "track": 48,
+    "safe": 16,
+    "starts": [
+      0,
+      24
+    ],
+    "entry": [
+      47,
+      23
+    ],
+    "playerSpacing": 24,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 68
+  },
+  {
+    "players": 3,
+    "track": 36,
+    "safe": 12,
+    "starts": [
+      0,
+      12,
+      24
+    ],
+    "entry": [
+      35,
+      11,
+      23
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 66
+  },
+  {
+    "players": 4,
+    "track": 48,
+    "safe": 16,
+    "starts": [
+      0,
+      12,
+      24,
+      36
+    ],
+    "entry": [
+      47,
+      11,
+      23,
+      35
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 88
+  },
+  {
+    "players": 5,
+    "track": 60,
+    "safe": 20,
+    "starts": [
+      0,
+      12,
+      24,
+      36,
+      48
+    ],
+    "entry": [
+      59,
+      11,
+      23,
+      35,
+      47
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 110
+  },
+  {
+    "players": 6,
+    "track": 72,
+    "safe": 24,
+    "starts": [
+      0,
+      12,
+      24,
+      36,
+      48,
+      60
+    ],
+    "entry": [
+      71,
+      11,
+      23,
+      35,
+      47,
+      59
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 132
+  },
+  {
+    "players": 7,
+    "track": 84,
+    "safe": 28,
+    "starts": [
+      0,
+      12,
+      24,
+      36,
+      48,
+      60,
+      72
+    ],
+    "entry": [
+      83,
+      11,
+      23,
+      35,
+      47,
+      59,
+      71
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 154
+  },
+  {
+    "players": 8,
+    "track": 96,
+    "safe": 32,
+    "starts": [
+      0,
+      12,
+      24,
+      36,
+      48,
+      60,
+      72,
+      84
+    ],
+    "entry": [
+      95,
+      11,
+      23,
+      35,
+      47,
+      59,
+      71,
+      83
+    ],
+    "playerSpacing": 12,
+    "home": 5,
+    "finish": 1,
+    "renderedCells": 176
+  }
+]

@@ -1,0 +1,267 @@
+{
+  "runtime": "v24.22.3",
+  "platform": "linux",
+  "architecture": "x64",
+  "elapsedMilliseconds": 4994,
+  "rows": [
+    {
+      "players": 2,
+      "games": 100,
+      "track": 48,
+      "safe": 8,
+      "safeInterval": 6,
+      "starts": [
+        44,
+        56
+      ],
+      "winsBySeat": [
+        49,
+        51
+      ],
+      "winsByOpeningOrder": [
+        55,
+        45
+      ],
+      "avgTurns": 145.01,
+      "longestTurns": 222,
+      "avgCaptures": 3.59,
+      "avgSafeLandings": 41.47,
+      "safeOccupancyPercent": 62.39,
+      "avgRollsWithoutMove": 18.87,
+      "actions": 32669,
+      "unfinished": 0,
+      "milliseconds": 298
+    },
+    {
+      "players": 3,
+      "games": 100,
+      "track": 36,
+      "safe": 6,
+      "safeInterval": 6,
+      "starts": [
+        34,
+        25,
+        41
+      ],
+      "winsBySeat": [
+        33,
+        34,
+        33
+      ],
+      "winsByOpeningOrder": [
+        39,
+        36,
+        25
+      ],
+      "avgTurns": 198.66,
+      "longestTurns": 291,
+      "avgCaptures": 11.27,
+      "avgSafeLandings": 54.92,
+      "safeOccupancyPercent": 57.91,
+      "avgRollsWithoutMove": 37.7,
+      "actions": 43714,
+      "unfinished": 0,
+      "milliseconds": 450
+    },
+    {
+      "players": 4,
+      "games": 100,
+      "track": 48,
+      "safe": 8,
+      "safeInterval": 6,
+      "starts": [
+        17,
+        28,
+        29,
+        26
+      ],
+      "winsBySeat": [
+        29,
+        19,
+        33,
+        19
+      ],
+      "winsByOpeningOrder": [
+        24,
+        32,
+        14,
+        30
+      ],
+      "avgTurns": 396.22,
+      "longestTurns": 653,
+      "avgCaptures": 27.96,
+      "avgSafeLandings": 117.74,
+      "safeOccupancyPercent": 58.6,
+      "avgRollsWithoutMove": 60.96,
+      "actions": 88250,
+      "unfinished": 0,
+      "milliseconds": 633
+    },
+    {
+      "players": 5,
+      "games": 100,
+      "track": 60,
+      "safe": 10,
+      "safeInterval": 6,
+      "starts": [
+        21,
+        22,
+        20,
+        16,
+        21
+      ],
+      "winsBySeat": [
+        26,
+        19,
+        9,
+        22,
+        24
+      ],
+      "winsByOpeningOrder": [
+        19,
+        22,
+        18,
+        22,
+        19
+      ],
+      "avgTurns": 763.35,
+      "longestTurns": 1285,
+      "avgCaptures": 66.42,
+      "avgSafeLandings": 238.26,
+      "safeOccupancyPercent": 58.92,
+      "avgRollsWithoutMove": 93.94,
+      "actions": 173060,
+      "unfinished": 0,
+      "milliseconds": 1021
+    },
+    {
+      "players": 6,
+      "games": 100,
+      "track": 72,
+      "safe": 12,
+      "safeInterval": 6,
+      "starts": [
+        15,
+        20,
+        17,
+        18,
+        11,
+        19
+      ],
+      "winsBySeat": [
+        14,
+        19,
+        21,
+        12,
+        19,
+        15
+      ],
+      "winsByOpeningOrder": [
+        15,
+        20,
+        14,
+        13,
+        18,
+        20
+      ],
+      "avgTurns": 1389.59,
+      "longestTurns": 2702,
+      "avgCaptures": 132.55,
+      "avgSafeLandings": 445.19,
+      "safeOccupancyPercent": 60.18,
+      "avgRollsWithoutMove": 158.97,
+      "actions": 315975,
+      "unfinished": 0,
+      "milliseconds": 2087
+    },
+    {
+      "players": 7,
+      "games": 100,
+      "track": 84,
+      "safe": 14,
+      "safeInterval": 6,
+      "starts": [
+        20,
+        13,
+        15,
+        20,
+        17,
+        8,
+        7
+      ],
+      "winsBySeat": [
+        12,
+        20,
+        10,
+        18,
+        16,
+        13,
+        11
+      ],
+      "winsByOpeningOrder": [
+        19,
+        16,
+        9,
+        20,
+        11,
+        14,
+        11
+      ],
+      "avgTurns": 2476.35,
+      "longestTurns": 4972,
+      "avgCaptures": 251,
+      "avgSafeLandings": 804.84,
+      "safeOccupancyPercent": 60.88,
+      "avgRollsWithoutMove": 258.72,
+      "actions": 565238,
+      "unfinished": 0,
+      "milliseconds": 3356
+    },
+    {
+      "players": 8,
+      "games": 100,
+      "track": 96,
+      "safe": 16,
+      "safeInterval": 6,
+      "starts": [
+        7,
+        14,
+        22,
+        13,
+        12,
+        13,
+        10,
+        9
+      ],
+      "winsBySeat": [
+        8,
+        15,
+        16,
+        13,
+        11,
+        14,
+        11,
+        12
+      ],
+      "winsByOpeningOrder": [
+        14,
+        10,
+        12,
+        9,
+        12,
+        17,
+        15,
+        11
+      ],
+      "avgTurns": 4400.69,
+      "longestTurns": 7975,
+      "avgCaptures": 463.9,
+      "avgSafeLandings": 1448.1,
+      "safeOccupancyPercent": 61.16,
+      "avgRollsWithoutMove": 427.33,
+      "actions": 1007943,
+      "unfinished": 0,
+      "milliseconds": 4677
+    }
+  ]
+}

@@ -13,7 +13,7 @@ export async function createArenaServer(options = {}) {
   let vite
   if (options.dev) {
     const {createServer} = await import('vite')
-    vite = await createServer({server:{middlewareMode:true,hmr:false}})
+    vite = await createServer({configLoader:'native',server:{middlewareMode:true,hmr:false}})
   }
   const dist = resolve('dist')
   const server = http.createServer(async (req,res) => {

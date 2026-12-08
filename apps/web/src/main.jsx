@@ -2,9 +2,11 @@ import React, {useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,BookOpen,Check,ChevronDown,ChevronRight,Copy,Dices,Expand,Globe,Maximize,
   MessageCircle,Minus,Monitor,Plus,Settings,Shield,Star,Trophy,UserRound,Users,Volume2,VolumeX,X} from 'lucide-react'
-import {generateBoard,identities} from '../../../packages/board-generator/index.js'
+import {CLASSIC_LIMIT,MAX_PLAYERS,generateBoard,identities} from '../../../packages/board-generator/index.js'
 import {applyAction,createMatch,moves,rulesFor} from '../../../packages/game-engine/index.js'
 import {botAction} from '../../../packages/bots/index.js'
+import {standings} from '../../../packages/game-engine/standings.js'
+import {Avatar,PhotoPicker,diceStyles,isPhoto} from './appearance.jsx'
 import {Board} from './Board.jsx'
 import {mergeMatchDelta} from '../../../packages/protocol/updates.js'
 import {playSound,startMusic,unlockSound} from './audio.js'
@@ -13,14 +15,17 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 
-const names = ['Jogador 1','Jogador 2','Jogador 3','Jogador 4','Jogador 5','Jogador 6','Jogador 7','Jogador 8']
-const modes = {classic:'Clássico',quick:'Rápido',teams:'Equipes',custom:'Personalizado',competitive:'Competitivo'}
+const names = Array.from({length:MAX_PLAYERS},(_,i) => 'Jogador '+(i+1))
+const limitFor = (mode) => mode === 'arena' ? MAX_PLAYERS : CLASSIC_LIMIT
+const countsFor = (mode) => Array.from({length:limitFor(mode)-1},(_,i) => i+2)
+const modes = {arena:'Arena (até 20)',classic:'Clássico',quick:'Rápido',teams:'Equipes',custom:'Personalizado',competitive:'Competitivo'}
 const bots = {easy:'Fácil',normal:'Normal',hard:'Difícil'}
 const avatars = ['🎲','🦊','🐼','🐸','🐯','🐱','🐙','🐝']
-const defaultPrefs = {theme:'light',contrast:false,motion:true,volume:55,effects:85,music:0,chat:true}
-const archetypes = Array.from({length:8},(_,i) => ({id:'local-'+i,name:names[i],color:i,bot:null,avatar:'🎲'}))
+const defaultPrefs = {theme:'light',contrast:false,motion:true,volume:55,effects:85,music:0,chat:true,diceStyle:'classic',guestAvatar:null}
+const archetypes = Array.from({length:MAX_PLAYERS},(_,i) => ({id:'local-'+i,name:names[i],color:i,bot:null,avatar:'🎲'}))
 const faces = ['', '⚀','⚁','⚂','⚃','⚄','⚅']
 const modeDescriptions = {
+  arena:'Até 20 pessoas, uma peça em jogo por participante e sem capturas.',
   classic:'Quatro peças, capturas e casas seguras.',
   quick:'Duas peças por jogador para partidas mais curtas.',
   teams:'Vença quando todos os companheiros concluírem suas peças.',
@@ -99,19 +104,19 @@ function SetMode({mode,setMode,custom,setCustom,online}) {
   </>
 }
 
-function SeatIcon({color,bot}) {
+function SeatIcon({color,bot,avatar}) {
   const identity = identities[color]
-  return <span className="seat-icon" style={{'--seat':identity.color}} aria-label={identity.name}>{bot ? '🤖' : identity.symbol}</span>
+  return <span className="seat-icon" style={{'--seat':identity.color}} aria-label={identity.name}>{bot ? '🤖' : isPhoto(avatar) ? <Avatar value={avatar}/> : identity.symbol}</span>
 }
 function Setup({count,setCount,seats,setSeats,mode,setMode,custom,setCustom,start,resume}) {
   return <div className="panel-body">
     <SetMode mode={mode} setMode={setMode} custom={custom} setCustom={setCustom}/>
     <div className="field-title"><strong>Jogadores</strong><span>{count} participantes</span></div>
-    <div className="count-list" aria-label="Número de jogadores">
-      {[2,3,4,5,6,7,8].map((n) => <button key={n} id={'count-'+n} type="button" aria-pressed={count===n} className={count===n ? 'selected' : ''} onClick={() => setCount(n)}>{n}</button>)}
+    <div className={'count-list'+(mode === 'arena' ? ' count-list-arena' : '')} aria-label="Número de jogadores">
+      {countsFor(mode).map((n) => <button key={n} id={'count-'+n} type="button" aria-pressed={count===n} className={count===n ? 'selected' : ''} onClick={() => setCount(n)}>{n}</button>)}
     </div>
     <div className="setup-seats">{seats.slice(0,count).map((seat,i) => <div className="setup-seat" key={seat.id}>
-      <SeatIcon color={seat.color} bot={seat.bot}/>
+      <SeatIcon color={seat.color} bot={seat.bot} avatar={seat.avatar}/>
       <input aria-label={'Nome do jogador '+(i+1)} maxLength={28} value={seat.name} onChange={(e) =>
         setSeats((old) => old.map((p,n) => n === i ? {...p,name:e.target.value} : p))}/>
       <select aria-label={'Controle do jogador '+(i+1)} value={seat.bot || ''} onChange={(e) =>
@@ -158,9 +163,9 @@ function OnlineSetup({run,invite,ready,account}) {
       <label>Seu nome<input placeholder="Convidado" value={name} maxLength={28} onChange={(e) => setName(e.target.value)}/></label>
       {panel === 'create' ? <>
         <label>Nome da sala<input required value={roomName} maxLength={28} onChange={(e) => setRoomName(e.target.value)}/></label>
-        <SetMode mode={mode} setMode={setMode} custom={custom} setCustom={setCustom} online/>
+        <SetMode mode={mode} setMode={(value) => {setMode(value);setCapacity((n) => Math.min(n,limitFor(value)))}} custom={custom} setCustom={setCustom} online/>
         <div className="field-grid"><label>Vagas<select value={capacity} onChange={(e) => setCapacity(+e.target.value)}>
-          {Array.from({length:7},(_,i) => <option key={i}>{i+2}</option>)}</select></label>
+          {countsFor(mode).map((n) => <option key={n}>{n}</option>)}</select></label>
           <label>Visibilidade<select value={privateRoom ? 'private' : 'public'} onChange={(e) => setPrivate(e.target.value === 'private')}>
             <option value="private">Privada</option><option value="public">Pública</option></select></label></div>
         <label className="checkbox"><input type="checkbox" checked={botOnDisconnect} onChange={(e) => setBotOnDisconnect(e.target.checked)}/>Bot assume vagas desconectadas</label>
@@ -187,7 +192,7 @@ function Lobby({room,run,onLeave,invite}) {
     <div className="room-code"><div><small>Código da sala</small><strong>{room.code}</strong></div><button className="icon-button" type="button" aria-label="Copiar convite" onClick={invite}><Copy size={18}/></button></div>
     <p className="field-note">{room.settings.name} · {modes[room.settings.mode]} · {room.seats.length}/{room.settings.capacity}</p>
     <div className="lobby-seats">{room.seats.map((seat) => <div className="lobby-seat" key={seat.id}>
-      <SeatIcon color={seat.color} bot={seat.bot}/><div><strong>{seat.name}</strong><small>{seat.ready ? 'Pronto' : 'Aguardando'} · {seat.online ? 'Conectado' : 'Desconectado'}
+      <SeatIcon color={seat.color} bot={seat.bot} avatar={seat.avatar}/><div><strong>{seat.name}</strong><small>{seat.ready ? 'Pronto' : 'Aguardando'} · {seat.online ? 'Conectado' : 'Desconectado'}
         {seat.id === room.hostPlayerId ? ' · Anfitrião' : ''}{seat.yours ? ' · Você' : ''}</small></div>
       {(seat.yours || (room.host && seat.bot)) && <select aria-label={'Cor de '+seat.name} value={seat.color}
         onChange={(e) => run('player:color',{playerId:seat.id,color:+e.target.value})}>{identities.map((id,color) =>
@@ -211,7 +216,8 @@ function Lobby({room,run,onLeave,invite}) {
         <Dices size={17}/> Iniciar partida <ArrowRight size={17}/></button>
       <div className="small-tabs lobby-actions"><button type="button" onClick={() => setEditing(!editing)}>Editar regras</button><button type="button" onClick={() => run('room:lock',{locked:!room.locked})}>{room.locked ? 'Desbloquear' : 'Bloquear'}</button></div>
       {editing && <form className="form-stack" onSubmit={(e) => {e.preventDefault();run('room:update-settings',settings);setEditing(false)}}>
-        <SetMode mode={settings.mode} setMode={(value) => update('mode',value)} custom={settings.custom} setCustom={(value) => update('custom',value)} online/>
+        <SetMode mode={settings.mode} setMode={(value) => setSettings((old) => ({...old,mode:value,capacity:Math.min(old.capacity,limitFor(value))}))} custom={settings.custom} setCustom={(value) => update('custom',value)} online/>
+        <label>Vagas<select value={settings.capacity} onChange={(e) => update('capacity',+e.target.value)}>{countsFor(settings.mode).map((n) => <option key={n} disabled={n<room.seats.length}>{n}</option>)}</select></label>
         <label className="checkbox"><input type="checkbox" checked={settings.botOnDisconnect} onChange={(e) => update('botOnDisconnect',e.target.checked)}/>Bot assume vagas desconectadas</label>
         <label>Senha nova<input type="password" autoComplete="off" placeholder="Deixe como está para manter" onChange={(e) => update('password',e.target.value)}/></label>
         <button className="secondary">Salvar regras</button>
@@ -224,20 +230,22 @@ function Lobby({room,run,onLeave,invite}) {
   </div>
 }
 
-function GamePanel({match,board,players,legal,canMove,act,history,turnSeconds,leave,room,invite,abandon}) {
+function GamePanel({match,board,players,legal,canMove,act,history,turnSeconds,leave,room,invite,abandon,diceStyle}) {
   const active = players[match.active]
   const cancelled = match.phase === 'CANCELLED'
   const finished = match.phase === 'FINISHED' || cancelled
   const die = match.die || match.event.die
+  const places = match.phase === 'FINISHED' ? standings(match,board.finish) : players.map((_,player) => ({player}))
+  const podiumLabels = {1:'🥇',2:'🥈',3:'🥉'}
   return <div className="panel-body">
     {room && <div className="room-code"><div><small>Código da sala</small><strong>{room.code}</strong></div><button className="icon-button" type="button" aria-label="Copiar convite" onClick={invite}><Copy size={18}/></button></div>}
     <div className="turn-card" key={finished ? match.phase : active.id} style={{'--seat':identities[active.color].color}}>
-      <SeatIcon color={active.color} bot={active.bot}/>
+      <SeatIcon color={active.color} bot={active.bot} avatar={active.avatar}/>
       <div><small>{finished ? 'Resultado' : 'Vez de'}</small><strong>{cancelled ? 'Partida cancelada' : finished ? match.winners.map((i) => players[i].name).join(' e ') : active.name}</strong></div>
       {finished ? <Trophy size={23}/> : turnSeconds != null && <span className="timer">{turnSeconds}s</span>}
     </div>
     <div className="dice-area">
-      <span className="die" key={match.phase === 'WAITING_FOR_MOVE' ? match.version : 'resolved'} aria-label={die ? 'Dado: '+die : 'Dado'}>{die ? faces[die] : <Dices size={35}/>}</span>
+      <span className="die" data-style={diceStyle} key={match.event.kind === 'roll' ? match.version : 'resolved'} aria-label={die ? 'Dado: '+die : 'Dado'}>{die ? faces[die] : <Dices size={35}/>}</span>
       <p aria-live="polite">{cancelled ? 'Todos os participantes deixaram a partida.' : finished ? 'Partida encerrada' : eventText(match.event,players)}</p>
     </div>
     {!finished && (match.phase === 'WAITING_FOR_ROLL'
@@ -245,11 +253,12 @@ function GamePanel({match,board,players,legal,canMove,act,history,turnSeconds,le
       : <div className="move-list" aria-label="Movimentos disponíveis">{legal.length ? legal.map(({token,to,cell}) =>
         <button type="button" className="secondary" key={token} onClick={() => act({type:'move',token})}>Peça {token+1} <small>{to === board.finish ? 'Chegada' : cell.isSafe ? 'Casa segura' : 'Mover'}</small></button>)
         : <p>Aguardando escolha de peça.</p>}</div>)}
-    <h3 className="list-heading">{finished ? 'Colocações' : 'Participantes'}</h3>
-    <div className="game-seats">{(finished ? [...match.ranking,...players.flatMap((_,i) => match.ranking.includes(i) ? [] : [i])] : players.map((_,i) => i)).map((i) => {
+    <h3 className="list-heading">{match.phase === 'FINISHED' ? 'Colocações' : 'Participantes'}</h3>
+    {match.phase === 'FINISHED' && match.ranking.length < players.length && <p className="field-note">Quem ficou na pista foi classificado por peças concluídas, avanço e capturas.</p>}
+    <div className="game-seats">{places.map(({player:i,rank,highlight}) => {
       const p = players[i]
-      return <div key={p.id}><SeatIcon color={p.color} bot={p.bot}/><span>{p.name}<small>{p.team != null ? 'Equipe '+(p.team+1) : room ? (room.seats[i].abandoned ? 'Abandonou' : room.seats[i].online ? 'Conectado' : 'Desconectado') : ''}</small></span>
-        {finished && match.ranking.includes(i) && <span>{match.ranking.indexOf(i)+1}º</span>}
+      return <div key={p.id} className={highlight ? 'result-'+highlight : undefined} data-rank={rank}><SeatIcon color={p.color} bot={p.bot} avatar={p.avatar}/><span>{p.name}<small>{p.team != null ? 'Equipe '+(p.team+1) : room ? (room.seats[i].abandoned ? 'Abandonou' : room.seats[i].online ? 'Conectado' : 'Desconectado') : ''}</small></span>
+        {rank && <span className="result-place">{highlight === 'podium' && <span aria-hidden="true">{podiumLabels[rank]} </span>}{rank}º</span>}
         {!finished && room?.seats[i].yours && !room.seats[i].abandoned && <button type="button" className="icon-button"
           title="Abandonar esta vaga" aria-label={'Abandonar vaga de '+p.name} onClick={() => abandon(room.seats[i].id)}><X size={15}/></button>}
         <strong>{p.tokens.filter((position) => position === board.finish).length}/{p.tokens.length}</strong></div>
@@ -281,7 +290,7 @@ function Chat({room,run,enabled}) {
   </section>
 }
 
-function Account({account,setAccount,run}) {
+function Account({account,setAccount,run,announce}) {
   const [register,setRegister] = useState(false)
   const [tab,setTab] = useState('profile')
   const [profile,setProfile] = useState(null)
@@ -304,10 +313,14 @@ function Account({account,setAccount,run}) {
   </form>
   return <>
     <div className="small-tabs">{[['profile','Perfil'],['history','Histórico'],['ranking','Ranking'],['avatar','Avatar']].map(([id,name]) => <button key={id} aria-pressed={id === tab} type="button" onClick={() => setTab(id)}>{name}</button>)}</div>
-    {tab === 'avatar' && <div className="avatar-list">{avatars.map((avatar) => <button key={avatar} className="secondary" aria-pressed={account.avatar===avatar} aria-label={'Avatar '+avatar} type="button" onClick={async () => {
+    {tab === 'avatar' && <><div className="account-photo"><Avatar value={account.avatar}/></div>
+      <PhotoPicker onError={announce} onPhoto={async (avatar) => {
+        const result = await run('account:customize',{avatar})
+        if (result) setAccount(result)
+      }}/><div className="avatar-list">{avatars.map((avatar) => <button key={avatar} className="secondary" aria-pressed={account.avatar===avatar} aria-label={'Avatar '+avatar} type="button" onClick={async () => {
       const result = await run('account:customize',{avatar});if(result) setAccount(result)
-    }}>{avatar}</button>)}</div>}
-    {tab === 'profile' && <><h3>{account.avatar} {account.name}</h3><p>@{account.handle}</p>
+    }}>{avatar}</button>)}</div></>}
+    {tab === 'profile' && <><h3><Avatar value={account.avatar}/> {account.name}</h3><p>@{account.handle}</p>
       {profile?.stats && <dl className="profile-stats">
         <div><dt>Partidas</dt><dd>{profile.stats.games}</dd></div><div><dt>Vitórias</dt><dd>{profile.stats.wins}</dd></div>
         <div><dt>Derrotas</dt><dd>{profile.stats.games-profile.stats.wins}</dd></div><div><dt>Taxa de vitória</dt><dd>{profile.stats.games ? Math.round(profile.stats.wins*100/profile.stats.games) : 0}%</dd></div>
@@ -318,7 +331,7 @@ function Account({account,setAccount,run}) {
       {!!profile?.stats.wins && <p>🏆 Conquista: Primeira vitória</p>}
     </>}
     {tab === 'history' && (profile?.history?.length ? <ul>{profile.history.map((game,i) => <li key={i}>{modes[game.mode]} · {game.won ? 'Vitória' : 'Derrota'} · {new Date(game.played).toLocaleDateString('pt-BR')}</li>)}</ul> : <p>Nenhuma partida registrada.</p>)}
-    {tab === 'ranking' && (ranking?.length ? <ol>{ranking.map((player,i) => <li key={i}>{player.avatar} {player.name} · {player.wins} vitórias</li>)}</ol> : <p>{ranking ? 'Nenhum resultado competitivo.' : 'Ranking público indisponível.'}</p>)}
+    {tab === 'ranking' && (ranking?.length ? <ol>{ranking.map((player,i) => <li key={i}><Avatar value={player.avatar}/> {player.name} · {player.wins} vitórias</li>)}</ol> : <p>{ranking ? 'Nenhum resultado competitivo.' : 'Ranking público indisponível.'}</p>)}
     <button className="quiet" type="button" onClick={async () => {
       if (await run('account:logout') !== null) setAccount(null)
     }}>Sair da conta</button>
@@ -401,7 +414,7 @@ function App() {
     try {
       unlockSound()
       const rules = rulesFor(mode,custom)
-      const roster = seats.slice(0,count).map((seat,i) => ({...seat,name:seat.name.trim() || names[i]}))
+      const roster = seats.slice(0,count).map((seat,i) => ({...seat,name:seat.name.trim() || names[i],avatar:i===0 && !seat.bot ? (account?.avatar || prefs.guestAvatar || seat.avatar) : seat.avatar}))
       const match = createMatch(roster,rules,randomStart(count))
       setZoom(1)
       refresh({match,history:[],deadline:rules.seconds ? Date.now()+rules.seconds*1000 : null})
@@ -488,7 +501,7 @@ function App() {
       <div className="head-actions"><button type="button" className="icon-button sound-head" aria-label={prefs.volume ? 'Silenciar' : 'Ativar som'} onClick={() => {unlockSound();updatePref('volume',prefs.volume ? 0 : 55)}}>
         {prefs.volume ? <Volume2 size={19}/> : <VolumeX size={19}/>}</button>
         <button type="button" className="icon-button" aria-label="Configurações" onClick={() => setModal('prefs')}><Settings size={19}/></button>
-        <button type="button" className="guest" onClick={() => setModal('account')}>{account ? <span>{account.avatar}</span> : <UserRound size={16}/>}<span>{account?.name || 'Convidado'}</span><ChevronDown size={13}/></button>
+        <button type="button" className="guest" onClick={() => setModal('account')}>{account?.avatar || prefs.guestAvatar ? <span><Avatar value={account?.avatar || prefs.guestAvatar}/></span> : <UserRound size={16}/>}<span>{account?.name || 'Convidado'}</span><ChevronDown size={13}/></button>
       </div>
     </div></header>
     <main className="main">
@@ -509,11 +522,11 @@ function App() {
               <button className={!online ? 'active' : ''} aria-pressed={!online} type="button" onClick={() => changeChannel('local')}><Monitor size={17}/> Local</button>
               <button className={online ? 'active' : ''} aria-pressed={online} type="button" onClick={() => changeChannel('online')}><Globe size={17}/> Online</button>
             </div>
-            {match ? <GamePanel match={match} board={board} players={players} legal={legal} canMove={canMove} act={act} history={online ? room.history : local.history}
+            {match ? <GamePanel match={match} board={board} players={players} legal={legal} diceStyle={prefs.diceStyle} canMove={canMove} act={act} history={online ? room.history : local.history}
               turnSeconds={deadline ? Math.max(0,Math.ceil((deadline-now)/1000)) : null} leave={leave} room={online ? room : null} invite={copyInvite} abandon={(id) => {setDeparture(id);setModal('abandon')}}/>
               : online ? (room ? <Lobby room={room} run={run} onLeave={leave} invite={copyInvite}/>
                 : <OnlineSetup run={run} invite={inviteCode} ready={connected} account={account}/>)
-                : <Setup count={count} setCount={setCount} seats={seats} setSeats={setSeats} mode={mode} setMode={setMode} custom={custom} setCustom={setCustom} start={start}
+                : <Setup count={count} setCount={setCount} seats={seats} setSeats={setSeats} mode={mode} setMode={(value) => {setMode(value);setCount((n) => Math.min(n,limitFor(value)))}} custom={custom} setCustom={setCustom} start={start}
                   resume={saved?.match.phase !== 'FINISHED' && saved ? () => refresh({...saved,deadline:saved.match.rules.seconds ? Date.now()+saved.match.rules.seconds*1000 : null}) : null}/>}
           </section>
           {online && room && <Chat room={room} run={run} enabled={prefs.chat}/>}
@@ -539,7 +552,7 @@ function App() {
       </div>
       <footer className="page-footer"><span><Dices size={15}/> Ludo Arena</span><button type="button" onClick={() => setModal('learn')}>Regras do jogo <ChevronRight size={15}/></button></footer>
     </main>
-    {status && modal !== 'account' && <div className="toast" role="status">{status}<button type="button" className="icon-button" aria-label="Dispensar aviso" onClick={() => setStatus('')}><X size={16}/></button></div>}
+    {status && modal !== 'account' && modal !== 'prefs' && <div className="toast" role="status">{status}<button type="button" className="icon-button" aria-label="Dispensar aviso" onClick={() => setStatus('')}><X size={16}/></button></div>}
     {modal === 'learn' && <Dialog title="Como jogar" close={() => setModal(null)}>
       <p>Leve suas quatro peças da base até a chegada. No seu turno, lance o dado e escolha uma das peças destacadas.</p>
       <ul className="tutorial"><li><Dices/> Tire 6 para sair da base e ganhar uma jogada extra. O terceiro 6 seguido encerra sua vez.</li>
@@ -549,6 +562,14 @@ function App() {
       <button type="button" className="primary" onClick={() => setModal(null)}>Entendi <Check size={16}/></button>
     </Dialog>}
     {modal === 'prefs' && <Dialog title="Configurações" close={() => setModal(null)}><div className="form-stack">
+      {status && <p role="status">{status}</p>}
+      <label>Estilo do dado<select value={prefs.diceStyle} onChange={(e) => updatePref('diceStyle',e.target.value)}>
+        {Object.entries(diceStyles).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+      </select></label>
+      <span className="die dice-sample" data-style={prefs.diceStyle} aria-hidden="true">⚄</span>
+      {!account && <><PhotoPicker onError={announce} onPhoto={(photo) => updatePref('guestAvatar',photo)}/>
+        {prefs.guestAvatar && <button className="quiet" type="button" onClick={() => updatePref('guestAvatar',null)}>Remover foto local</button>}
+      </>}
       <label>Tema<select value={prefs.theme} onChange={(e) => updatePref('theme',e.target.value)}><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
       {[['contrast','Alto contraste'],['motion','Animações'],['chat','Conversa da sala']].map(([key,label]) => <label key={key} className="checkbox"><input type="checkbox" checked={prefs[key]} onChange={(e) => updatePref(key,e.target.checked)}/>{label}</label>)}
       {[['volume','Volume geral'],['effects','Efeitos sonoros'],['music','Música']].map(([key,label]) => <label key={key}>{label}<input type="range" min="0" max="100" value={prefs[key]} onChange={(e) => {unlockSound();updatePref(key,+e.target.value)}}/></label>)}
@@ -556,7 +577,7 @@ function App() {
     {modal === 'account' && <Dialog title={account ? 'Minha conta' : 'Entrar no Ludo Arena'} close={() => setModal(null)}>
       {!connected && <p>Conecte-se ao servidor para acessar a conta.</p>}
       {status && <p className="inline-status" role="status">{status}</p>}
-      <Account account={account} setAccount={setAccount} run={run}/>
+      <Account account={account} setAccount={setAccount} run={run} announce={announce}/>
       {!account && <button className="quiet full" type="button" onClick={() => setModal(null)}>Continuar como convidado</button>}
     </Dialog>}
     {modal === 'abandon' && <Dialog title="Abandonar vaga?" close={() => setModal(null)}>

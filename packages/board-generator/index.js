@@ -1,6 +1,8 @@
 // @ts-check
 
-/** @typedef {[number, number]} Point */
+export const MAX_PLAYERS = 20
+export const CLASSIC_LIMIT = 8
+
 export const identities = [
   { color: '#EF233C', symbol: '●', name: 'Vermelho' },
   { color: '#1677FF', symbol: '■', name: 'Azul' },
@@ -10,8 +12,21 @@ export const identities = [
   { color: '#FF7900', symbol: '⬢', name: 'Laranja' },
   { color: '#EC4899', symbol: '♥', name: 'Rosa' },
   { color: '#06B6D4', symbol: '✚', name: 'Ciano' },
+  { color: '#9A653E', symbol: '9', name: 'Caramelo' },
+  { color: '#435586', symbol: '10', name: 'Índigo' },
+  { color: '#779C29', symbol: '11', name: 'Oliva' },
+  { color: '#AA315D', symbol: '12', name: 'Framboesa' },
+  { color: '#1C857A', symbol: '13', name: 'Petróleo' },
+  { color: '#DC8FAC', symbol: '14', name: 'Rosa-claro' },
+  { color: '#896DC6', symbol: '15', name: 'Lavanda' },
+  { color: '#C74823', symbol: '16', name: 'Terracota' },
+  { color: '#52636C', symbol: '17', name: 'Grafite' },
+  { color: '#83A6EC', symbol: '18', name: 'Azul-claro' },
+  { color: '#66C9A0', symbol: '19', name: 'Menta' },
+  { color: '#C3943D', symbol: '20', name: 'Ocre' },
 ]
 
+/** @typedef {[number, number]} Point */
 /** @type {Point} */
 const center = [500, 500]
 /** @type {(a:Point, b:Point, t:number) => Point} */
@@ -46,39 +61,41 @@ function squareGeometry(sector) {
 }
 
 /** @param {number} sector @param {number} count */
-function polygonGeometry(sector, count) {
+function polygonGeometry(sector, count, cells = 12) {
   const angle = -Math.PI / 2 - Math.PI / count + sector * Math.PI * 2 / count
   const offset = Math.PI * 2 / count
   const first = point(347, angle)
   const last = point(347, angle + offset)
-  const entry = lerp(first, last, 11.15 / 12)
+  const end = (cells - 0.85) / cells
+  const entry = lerp(first, last, end)
   const laneAngle = Math.atan2(entry[1] - 500, entry[0] - 500)
   const trackRotation = (angle + offset / 2 + Math.PI / 2) * 180 / Math.PI
   return {
-    track: Array.from({length: 12}, (_, i) => lerp(first, last, (0.85 + i * (10.3 / 11)) / 12)),
-    base: point(414, angle + offset / 2), baseSize: 149,
+    track: Array.from({length: cells}, (_, i) => lerp(first, last, 0.85 / cells + i * (end - 0.85 / cells) / (cells - 1))),
+    base: point(414, angle + offset / 2), baseSize: Math.min(149, 670 * Math.sin(Math.PI / count)),
     lane: Array.from({length: 5}, (_, i) => lerp(entry, center, 0.23 + i * 0.105)),
     finish: lerp(entry, center, 0.76),
     wedge: [point(100, angle + offset / 2), point(100, angle + offset * 1.5)],
-    cellSize: Math.min(30, 694 * Math.sin(Math.PI / count) / 12 * 0.84), trackRotation, rotation: laneAngle * 180 / Math.PI,
+    cellSize: Math.min(30, 694 * Math.sin(Math.PI / count) / cells * 0.84, count > CLASSIC_LIMIT ? 21 : 30), trackRotation, rotation: laneAngle * 180 / Math.PI,
   }
 }
 
 /** @param {number} playerCount */
 export function generateBoard(playerCount, {safeInterval = 3} = {}) {
-  if (!Number.isInteger(playerCount) || playerCount < 2 || playerCount > 8) throw new RangeError('Use de 2 a 8 jogadores.')
+  if (!Number.isInteger(playerCount) || playerCount < 2 || playerCount > MAX_PLAYERS) throw new RangeError('Use de 2 a 20 jogadores.')
   const square = playerCount === 2 || playerCount === 4
   const sectorCount = square ? 4 : playerCount
-  const trackLength = sectorCount * 12
-  if (!Number.isInteger(safeInterval) || safeInterval < 1 || 12 % safeInterval) throw new RangeError('O intervalo deve dividir o setor.')
-  const shapes = Array.from({length: sectorCount}, (_, i) => square ? squareGeometry(i) : polygonGeometry(i, sectorCount))
+  const cells = playerCount > CLASSIC_LIMIT ? 6 : 12
+  const trackLength = sectorCount * cells
+  if (!Number.isInteger(safeInterval) || safeInterval < 1 || cells % safeInterval) throw new RangeError('O intervalo deve dividir o setor.')
+  const shapes = Array.from({length: sectorCount}, (_, i) => square ? squareGeometry(i) : polygonGeometry(i, sectorCount, cells))
   const sectors = shapes.map((shape, sector) => {
     const player = playerCount === 2 ? [0, null, 1, null][sector] : sector
-    const start = sector * 12
+    const start = sector * cells
     return {...shape, sector, player, start, entry: (start - 1 + trackLength) % trackLength}
   })
   const track = sectors.flatMap(({ track, sector, player, trackRotation }) => track.map(([x,y], offset) => {
-    const index = sector * 12 + offset
+    const index = sector * cells + offset
     const isSafe = index % safeInterval === 0
     return { id: 't' + index, index, sector, owner: offset === 0 ? player : null,
       type: offset === 0 && player !== null ? /** @type {const} */ ('START') : isSafe ? /** @type {const} */ ('SAFE') : /** @type {const} */ ('TRACK'),

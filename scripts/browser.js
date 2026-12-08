@@ -4,6 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
 import {createArenaServer} from '../apps/server/index.js'
 import {generateBoard} from '../packages/board-generator/index.js'
+import {applyAction,createMatch,rulesFor} from '../packages/game-engine/index.js'
 
 const app=await createArenaServer({dataDir:':memory:'})
 app.server.listen(0,'127.0.0.1')
@@ -53,6 +54,28 @@ try {
     console.log('SVG validado com '+n+' jogadores')
   }
   await capture(page,'octogonal')
+  await page.getByRole('button',{name:'Configurações'}).click()
+  await page.getByLabel('Estilo do dado').selectOption('ocean')
+  const sample = await page.evaluate(() => {
+    const image = document.createElement('canvas')
+    image.width = image.height = 64
+    const ctx = image.getContext('2d')
+    ctx.fillStyle='#7854ef'
+    ctx.fillRect(0,0,64,64)
+    return image.toDataURL('image/png').split(',')[1]
+  })
+  const photo = {name:'foto-teste.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')}
+  await page.locator('.photo-picker input').setInputFiles(photo)
+  await page.getByRole('button',{name:'Remover foto local'}).waitFor()
+  await page.getByRole('button',{name:'Fechar',exact:true}).click()
+  await page.getByLabel('Modo de jogo').selectOption('arena')
+  await page.getByRole('button',{name:'20',exact:true}).click()
+  await page.getByRole('button',{name:'Iniciar partida'}).click()
+  assert.equal(await page.locator('.board [data-token]').count(),20)
+  assert.equal(await page.locator('.dice-area .die').getAttribute('data-style'),'ocean')
+  assert.equal(await page.locator('.game-seats .avatar-photo').count(),1)
+  await page.getByRole('button',{name:'Salvar e sair'}).click()
+  console.log('Arena local com 20 pessoas, foto e dado personalizados validados')
   await page.getByRole('button',{name:'2',exact:true}).click()
   await page.getByLabel('Modo de jogo').selectOption('quick')
   await page.getByLabel('Começar com uma peça em jogo').check()
@@ -86,6 +109,19 @@ try {
   guard(first)
   guard(mobile)
   await first.goto(base)
+  await first.getByRole('button',{name:'Convidado'}).click()
+  await first.getByRole('button',{name:'Criar uma conta'}).click()
+  await first.getByLabel('Nome de exibição').fill('Perfil de teste')
+  await first.getByLabel('Usuário').fill('foto_teste')
+  await first.getByLabel('Senha',{exact:true}).fill('senha-ficticia-2026')
+  await first.getByRole('button',{name:'Criar conta',exact:true}).click()
+  await first.getByRole('button',{name:'Avatar',exact:true}).click()
+  await first.locator('.photo-picker input').setInputFiles(photo)
+  await first.locator('.account-photo img').waitFor()
+  await first.getByRole('button',{name:'Fechar',exact:true}).click()
+  await first.reload()
+  await first.locator('.guest .avatar-photo').waitFor()
+  console.log('Foto da conta persistida no servidor após recarregar')
   await first.getByRole('button',{name:'Online',exact:true}).click()
   await first.getByLabel('Seu nome').fill('Navegador A')
   await first.getByRole('button',{name:'Criar sala'}).click()
@@ -110,6 +146,29 @@ try {
   await capture(mobile,'mobile')
   await mobile.getByRole('button',{name:'Ampliar tabuleiro'}).click()
   assert.equal(await mobile.locator('.zoom-controls span').textContent(),'125%')
+  const resultContext=await browser.newContext({reducedMotion:'no-preference'})
+  const resultPage=await resultContext.newPage()
+  guard(resultPage)
+  await resultPage.goto(base)
+  const resultBoard=generateBoard(6)
+  const roster=Array.from({length:6},(_,i) => ({id:'resultado-'+i,name:'Jogador '+(i+1),color:i}))
+  const almostDone=createMatch(roster,rulesFor())
+  almostDone.players.forEach((player,i) => {
+    player.tokens = i === 0 ? [resultBoard.finish,resultBoard.finish,resultBoard.finish,resultBoard.finish-1] : [20-i,-1,-1,-1]
+  })
+  const pending=applyAction(almostDone,resultBoard,0,{type:'roll'},() => 1)
+  await resultPage.evaluate((match) => localStorage.setItem('arena-local-v1',JSON.stringify({match,history:[],deadline:null})),pending)
+  await resultPage.reload()
+  await resultPage.getByRole('button',{name:'Continuar partida salva'}).click()
+  await resultPage.getByRole('button',{name:/Peça 4/}).click()
+  await resultPage.getByRole('heading',{name:'Colocações'}).waitFor()
+  assert.equal(await resultPage.locator('.result-podium').count(),3)
+  assert.equal(await resultPage.locator('.result-rear').count(),2)
+  assert.equal(await resultPage.locator('.result-podium').first().evaluate((node) => getComputedStyle(node).animationName),'result-rise')
+  assert.equal(await resultPage.locator('.result-rear').first().evaluate((node) => getComputedStyle(node).animationName),'result-slide')
+  await resultPage.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await resultPage.locator('.result-podium').first().evaluate((node) => getComputedStyle(node).animationDuration),'0s')
+  console.log('Pódio, duas últimas posições e redução de movimento validados')
   assert.deepEqual(errors,[])
   console.log('Convite por URL, lobby híbrido, sincronização e reconexão em Chromium '+browserVersion())
   if (evidence) await writeFile(evidence+'/geometry.json',JSON.stringify(geometry,null,2)+'\n')

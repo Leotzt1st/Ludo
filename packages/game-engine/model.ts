@@ -1,4 +1,4 @@
-export type Mode = 'classic' | 'quick' | 'competitive' | 'teams' | 'custom'
+export type Mode = 'arena' | 'classic' | 'quick' | 'competitive' | 'teams' | 'custom'
 export type Difficulty = 'easy' | 'normal' | 'hard'
 export type Rules = {
   mode: Mode

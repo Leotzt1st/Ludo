@@ -41,7 +41,7 @@ for (let count=2;count<=8;count++) {
 test('variantes só aceitam intervalos com saídas protegidas e fechamento exato', () => {
   for (const safeInterval of [2,3,4,6]) assert.equal(generateBoard(5,{safeInterval}).safeCells.length,60/safeInterval)
   assert.throws(() => generateBoard(5,{safeInterval:5}))
-  assert.throws(() => generateBoard(9))
+  assert.throws(() => generateBoard(21))
 })
 
 function overlap(a,b) {
@@ -59,7 +59,7 @@ function overlap(a,b) {
 }
 
 test('casas desenhadas sem interseção de áreas clicáveis',() => {
-  for (let n=2;n<=8;n++) {
+  for (let n=2;n<=20;n++) {
     const board=generateBoard(n)
     const track=board.track.map((cell) => ({...cell,size:board.cellSize}))
     const lanes=board.players.flatMap((player) => player.lane.slice(0,5))
@@ -67,6 +67,21 @@ test('casas desenhadas sem interseção de áreas clicáveis',() => {
     const cells=[...track,...lanes]
     for (let i=0;i<cells.length;i++) for (let j=0;j<i;j++) {
       assert.ok(!overlap(cells[i],cells[j]),n+' jogadores: '+cells[i].id+' '+cells[j].id)
+    }
+  }
+})
+
+test('Arena tem 20 setores, saídas protegidas e bases sem interseção', () => {
+  for (let n=9;n<=20;n++) {
+    const board = generateBoard(n)
+    assert.equal(board.trackLength, n*6)
+    assert.equal(board.safeCells.length,n*2)
+    const bases = board.players.map(({base:[x,y],trackRotation:rotation,baseSize:size}) => ({x,y,rotation,size}))
+    for (const [i,seat] of board.players.entries()) {
+      assert.equal(seat.start,i*6)
+      assert.equal(board.track[seat.start].isSafe,true)
+      assert.equal(board.track[seat.entry].next,'t'+seat.start)
+      for (const prior of bases.slice(0,i)) assert.ok(!overlap(bases[i],prior),n+' bases')
     }
   }
 })

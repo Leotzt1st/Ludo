@@ -6,7 +6,7 @@
 /** @typedef {import('./model.js').Participant} Participant */
 /** @typedef {import('./model.js').Capture} Capture */
 /** @typedef {ReturnType<typeof generateBoard>} Board */
-import { generateBoard, tokenCell } from '../board-generator/index.js'
+import { CLASSIC_LIMIT, generateBoard, tokenCell } from '../board-generator/index.js'
 
 export function secureDie() {
   const bytes = new Uint8Array(1)
@@ -19,12 +19,12 @@ export function secureDie() {
 export function rulesFor(mode = 'classic', custom = {}, online = false) {
   /** @type {Rules} */
   const standard = {
-    mode, tokens: mode === 'quick' ? 2 : 4, safeInterval: 3, entry: 6, captures: true,
+    mode, tokens: mode === 'arena' ? 1 : mode === 'quick' ? 2 : 4, safeInterval: 3, entry: 6, captures: mode !== 'arena',
     blocks: false, captureBonus: false, finishBonus: false, ranking: false, opening: false,
-    teams: mode === 'teams' ? 2 : 0, seconds: online ? (mode === 'quick' ? 15 : 30) : 0,
+    teams: mode === 'teams' ? 2 : 0, seconds: online ? (mode === 'quick' ? 15 : mode === 'arena' ? 10 : 30) : 0,
   }
   return mode === 'custom' ? {...standard, ...custom, mode} : {
-    ...standard, opening: mode === 'quick' && !!custom.opening,
+    ...standard, opening: mode === 'arena' || (mode === 'quick' && !!custom.opening),
     teams: mode === 'teams' ? (custom.teams || 2) : 0,
   }
 }
@@ -32,6 +32,7 @@ export function rulesFor(mode = 'classic', custom = {}, online = false) {
 /** @param {Participant[]} participants @param {Rules} rules @returns {Match} */
 export function createMatch(participants, rules, first = 0) {
   const count = participants.length
+  if (count > CLASSIC_LIMIT && rules.mode !== 'arena') throw new RangeError('Use o modo Arena para mais de 8 jogadores.')
   generateBoard(count, rules)
   if (rules.teams && (rules.teams < 2 || count % rules.teams || count / rules.teams < 2)) {
     throw new Error('Escolha equipes com o mesmo número de participantes.')

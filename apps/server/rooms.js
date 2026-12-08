@@ -1,6 +1,6 @@
 import {createHash, randomBytes, randomInt, randomUUID} from 'node:crypto'
 import {Server} from 'socket.io'
-import {generateBoard} from '../../packages/board-generator/index.js'
+import {generateBoard, identities} from '../../packages/board-generator/index.js'
 import {applyAction, createMatch, rulesFor} from '../../packages/game-engine/index.js'
 import {botAction} from '../../packages/bots/index.js'
 import {matchDelta} from '../../packages/protocol/updates.js'
@@ -186,7 +186,7 @@ export function attachRooms(server, options = {}) {
     }
     function newSeat(room, name, bot) {
       say(room.seats.length < room.settings.capacity, 'Sala cheia.')
-      const color = Array.from({length:8}, (_,i) => i).find((i) => !room.seats.some((seat) => seat.color === i))
+      const color = identities.findIndex((_,i) => !room.seats.some((seat) => seat.color === i))
       return {id:randomUUID(), sid:bot ? null : sid, account:bot ? null : account(), name, color, bot,
         ready:!!bot, avatar:bot ? '🤖' : activeProfile()?.avatar ?? '🎲',
       }
@@ -415,7 +415,23 @@ export function attachRooms(server, options = {}) {
       'account:customize': ({avatar}) => {
         const id = account()
         say(id,'Entre na sua conta.')
-        db.prepare('UPDATE accounts SET avatar=? WHERE id=?').run(avatar,id)
+        const updated = current && {...current, seats:current.seats.map((seat) =>
+          seat.account === id ? {...seat,avatar} : seat),
+        match:current.match && {...current.match,players:current.match.players.map((player) =>
+          player.account === id ? {...player,avatar} : player)}}
+        db.exec('BEGIN')
+        try {
+          db.prepare('UPDATE accounts SET avatar=? WHERE id=?').run(avatar,id)
+          if (updated) save(updated)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        if (updated) {
+          Object.assign(current,updated)
+          broadcast(current)
+        }
         return activeProfile()
       },
       'account:profile': () => {

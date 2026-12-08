@@ -258,10 +258,29 @@ test('bot temporário resolve uma etapa após queda sem perder a identidade',asy
   const client=clients[started.match.active]
   const observer=clients[1-started.match.active]
   client.socket.disconnect()
-  const after=await state(observer,(snapshot) => snapshot.match.version>=1)
+  const after=await state(observer,(snapshot) => snapshot.match?.version>=1)
   assert.equal(after.match.event.player,started.match.active)
   const resumed=await app.connect(client.session.token)
-  const restored=await state(resumed,(snapshot) => snapshot.match.version>=1)
+  const restored=await state(resumed,(snapshot) => snapshot.match?.version>=1)
   assert.equal(restored.seats[started.match.active].yours,true)
   assert.equal(restored.match.players[started.match.active].id,started.match.players[started.match.active].id)
+})
+
+test('lobby Arena inicia e sincroniza vinte vagas híbridas com identidades distintas',async (t) => {
+  const app=await fixture(t)
+  const host=await app.connect()
+  const guest=await app.connect()
+  const large={...settings(20),mode:'arena'}
+  assert.equal((await host.request('room:create',{player:'Teste',settings:{...large,mode:'classic'}})).ok,false)
+  const initial=await host.run('room:create',{player:'Teste A',settings:large})
+  await guest.run('room:join',{code:initial.code,name:'Teste B'})
+  for (let i=2;i<20;i++) await host.run('participant:add',{name:'Vaga '+i})
+  await state(guest,(room) => room.seats.length===20)
+  await ready(host)
+  await ready(guest)
+  await host.run('match:start')
+  const match=await state(guest,(room) => !!room.match)
+  assert.equal(new Set(match.seats.map(({color}) => color)).size,20)
+  assert.equal(match.seats.filter(({yours}) => yours).length,1)
+  assert.ok(match.match.players.every(({tokens}) => tokens.length===1 && tokens[0]===0))
 })

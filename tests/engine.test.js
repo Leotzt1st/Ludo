@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {generateBoard} from '../packages/board-generator/index.js'
 import {applyAction,createMatch,moves,rulesFor,secureDie} from '../packages/game-engine/index.js'
 import {botAction} from '../packages/bots/index.js'
+import {standings} from '../packages/game-engine/standings.js'
 
 const players = (n) => Array.from({length:n},(_,i) => ({id:'fake-'+i,name:'Teste '+i,color:i}))
 const setup = (n=2, custom={}, mode='custom') => {
@@ -125,4 +126,30 @@ test('propriedades em partidas completas para cada lotação e dificuldade', () 
       assert.ok(state.players[state.winners[0]].tokens.every((p) => p===b.finish))
     }
   }
+})
+
+test('Arena permite 20 participantes e chega ao fim com uma peça sem capturas',() => {
+  const [board,initial] = setup(20,{},'arena')
+  assert.ok(initial.players.every((player) => player.tokens.length===1 && player.tokens[0]===0))
+  assert.equal(initial.rules.captures,false)
+  assert.throws(() => createMatch(players(20),rulesFor('classic')), /modo Arena/)
+  let state=initial
+  const die=() => 5
+  for (let i=0;i<2000 && state.phase !== 'FINISHED';i++) {
+    state=applyAction(state,board,state.active,botAction(state,board),die)
+  }
+  assert.equal(state.phase,'FINISHED')
+  assert.equal(state.players[state.winners[0]].tokens[0],board.finish)
+})
+
+test('classificação usa chegada e progresso, preserva empates e separa os destaques',() => {
+  const [board,state]=setup(6)
+  state.ranking=[1]
+  const positions=[30,board.finish,20,0,-1,-1]
+  state.players.forEach((player,i) => { player.tokens=[positions[i]] })
+  assert.deepEqual(standings(state,board.finish),[
+    {player:1,rank:1,highlight:'podium'}, {player:0,rank:2,highlight:'podium'},
+    {player:2,rank:3,highlight:'podium'}, {player:3,rank:4,highlight:null},
+    {player:4,rank:5,highlight:'rear'}, {player:5,rank:5,highlight:'rear'},
+  ])
 })

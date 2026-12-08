@@ -1,4 +1,5 @@
 import http from 'node:http'
+import {once} from 'node:events'
 import {createReadStream} from 'node:fs'
 import {stat} from 'node:fs/promises'
 import {resolve, extname, sep} from 'node:path'
@@ -13,7 +14,7 @@ export async function createArenaServer(options = {}) {
   let vite
   if (options.dev) {
     const {createServer} = await import('vite')
-    vite = await createServer({configLoader:'native',server:{middlewareMode:true,hmr:false}})
+    vite = await createServer({configLoader:'native',server:{middlewareMode:true,hmr:false,ws:false}})
   }
   const dist = resolve('dist')
   const server = http.createServer(async (req,res) => {
@@ -59,12 +60,29 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (origin && (new URL(origin).protocol !== 'https:' || new URL(origin).origin !== origin)) {
     throw new Error('PUBLIC_ORIGIN deve ser a origem HTTPS completa, sem caminho ou barra final.')
   }
-  const app = await createArenaServer({dev:process.argv.includes('--dev'), dataDir:process.env.DATA_DIR,
+  const dev = process.argv.includes('--dev')
+  const app = await createArenaServer({dev, dataDir:process.env.DATA_DIR,
     origin, rankingEnabled:process.env.ENABLE_RANKING === '1'})
-  app.server.listen(port,host,() => {
-    console.log('Ludo Arena disponível na porta ' + app.server.address().port + '.')
-    if (host === '0.0.0.0') for (const entries of Object.values(networkInterfaces())) {
-      for (const entry of entries) if (entry.family === 'IPv4' && !entry.internal) console.log('LAN: http://' + entry.address + ':' + port)
+  const listen = (number) => once(app.server.listen(number,host),'listening')
+  try {
+    try {
+      await listen(port)
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE' || !dev) throw error
+      console.warn('Porta ' + port + ' ocupada. Buscando uma porta livre.')
+      await listen(0)
     }
-  })
+    const {port:actualPort} = app.server.address()
+    const displayHost = host === '0.0.0.0' ? '127.0.0.1' : host.includes(':') ? '[' + host + ']' : host
+    console.log('Ludo Arena disponível em http://' + displayHost + ':' + actualPort + '/')
+    if (host === '0.0.0.0') for (const entries of Object.values(networkInterfaces())) {
+      for (const entry of entries) if (entry.family === 'IPv4' && !entry.internal) console.log('LAN: http://' + entry.address + ':' + actualPort + '/')
+    }
+  } catch (error) {
+    console.error(error.code === 'EADDRINUSE'
+      ? 'Porta ' + port + ' ocupada. Escolha outra em PORT no arquivo .env.'
+      : 'Falha ao iniciar o Ludo Arena: ' + error.message)
+    await app.close()
+    process.exitCode = 1
+  }
 }

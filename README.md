@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abra `http://127.0.0.1:3000/` no navegador. O mesmo servidor entrega a interface e Socket.IO. Para testar o build de produção e o modo offline:
+Abra o endereço exibido no terminal. O padrão é `http://127.0.0.1:3000/`. Se a porta estiver ocupada, `npm run dev` usa uma porta livre. Para manter um endereço fixo, defina uma porta disponível em `PORT` no arquivo `.env`. O mesmo servidor entrega a interface e Socket.IO. Para testar o build de produção e o modo offline:
 
 ```sh
 npm run build

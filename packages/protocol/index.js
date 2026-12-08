@@ -66,6 +66,7 @@ export const inputs = {
   'account:login': z.object({handle:z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,24}$/), password:z.string().min(10).max(100)}),
   'account:logout': z.object({}),
   'account:profile': z.object({}),
+  'player:guest-avatar': z.object({avatar:avatar.nullable()}).strict(),
   'account:customize': z.object({avatar}),
   'ranking:list': z.object({}),
   'rooms:list': z.object({}),

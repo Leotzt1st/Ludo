@@ -22,7 +22,7 @@ Escolha **Local** para jogar no mesmo dispositivo. Em **Online**, crie uma sala,
 
 ## Personalização e modo Arena
 
-- No menu **Convidado / Minha conta**, abra **Avatar** para escolher uma foto ou voltar a um emoji. A foto da conta acompanha as vagas autenticadas. Convidados também podem usar uma foto local em **Configurações**.
+- No menu **Convidado / Minha conta**, abra **Avatar** para escolher uma foto ou voltar a um emoji. A foto da conta acompanha as vagas autenticadas. Convidados também podem escolher uma foto em **Configurações**. A foto aparece nas suas vagas do lobby para todos os participantes.
 - Em **Configurações → Estilo do dado**, escolha Clássico, Rubi, Oceano ou Dourado. Todos continuam com seis faces e a mesma distribuição.
 - O modo **Arena** aceita até 20 participantes em partidas locais ou em rede. Cada pessoa começa com uma peça na saída. A partida termina na primeira chegada, e as capturas ficam desativadas. Acima de oito pessoas, a pista usa seis casas por setor e mantém uma estrela a cada três.
 - No resultado, as chegadas verificadas vêm primeiro. As demais posições consideram peças concluídas, avanço total e capturas. Empates compartilham a posição. As animações destacam até três melhores e duas últimas colocações sem sobrepor grupos e respeitam a redução de movimento.

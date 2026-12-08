@@ -80,6 +80,12 @@ export function attachRooms(server, options = {}) {
       protected:!!password, hostPlayerId:room.seats.find((seat) => seat.sid === room.host)?.id,
     }
   }
+  function withAvatar(room, owns, avatar) {
+    const ids = new Set(room.seats.filter(owns).map(({id}) => id))
+    const update = (seat) => ids.has(seat.id) ? {...seat,avatar} : seat
+    return {...room,seats:room.seats.map(update),
+      match:room.match && {...room.match,players:room.match.players.map(update)}}
+  }
   const broadcast = (room) => {
     for (const id of io.sockets.adapter.rooms.get(room.code) || []) {
       const socket = io.sockets.sockets.get(id)
@@ -412,13 +418,19 @@ export function attachRooms(server, options = {}) {
         say(!current,'Saia da sala antes de alterar sua conta.')
         db.prepare('UPDATE sessions SET account=NULL WHERE id=?').run(sid)
       },
+      'player:guest-avatar': ({avatar}) => {
+        const room = roomOnly()
+        const owns = (seat) => seat.sid === sid && !seat.account && !seat.abandoned && !seat.bot
+        say(!account() && room.seats.some(owns), 'Entre como convidado para alterar esta foto.')
+        const updated = withAvatar(room,owns,avatar ?? '🎲')
+        save(updated)
+        Object.assign(room,updated)
+        broadcast(room)
+      },
       'account:customize': ({avatar}) => {
         const id = account()
         say(id,'Entre na sua conta.')
-        const updated = current && {...current, seats:current.seats.map((seat) =>
-          seat.account === id ? {...seat,avatar} : seat),
-        match:current.match && {...current.match,players:current.match.players.map((player) =>
-          player.account === id ? {...player,avatar} : player)}}
+        const updated = current && withAvatar(current, (seat) => seat.account === id, avatar)
         db.exec('BEGIN')
         try {
           db.prepare('UPDATE accounts SET avatar=? WHERE id=?').run(avatar,id)

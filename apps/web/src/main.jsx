@@ -6,7 +6,7 @@ import {CLASSIC_LIMIT,MAX_PLAYERS,generateBoard,identities} from '../../../packa
 import {applyAction,createMatch,moves,rulesFor} from '../../../packages/game-engine/index.js'
 import {botAction} from '../../../packages/bots/index.js'
 import {standings} from '../../../packages/game-engine/standings.js'
-import {Avatar,PhotoPicker,diceStyles,isPhoto} from './appearance.jsx'
+import {Avatar,PhotoPicker,diceStyles} from './appearance.jsx'
 import {Board} from './Board.jsx'
 import {mergeMatchDelta} from '../../../packages/protocol/updates.js'
 import {playSound,startMusic,unlockSound} from './audio.js'
@@ -106,7 +106,7 @@ function SetMode({mode,setMode,custom,setCustom,online}) {
 
 function SeatIcon({color,bot,avatar}) {
   const identity = identities[color]
-  return <span className="seat-icon" style={{'--seat':identity.color}} aria-label={identity.name}>{bot ? '🤖' : isPhoto(avatar) ? <Avatar value={avatar}/> : identity.symbol}</span>
+  return <span className="seat-icon" style={{'--seat':identity.color}} aria-label={identity.name}>{bot ? '🤖' : avatar && avatar !== '🎲' ? <Avatar value={avatar}/> : identity.symbol}</span>
 }
 function Setup({count,setCount,seats,setSeats,mode,setMode,custom,setCustom,start,resume}) {
   return <div className="panel-body">
@@ -392,6 +392,12 @@ function App() {
     document.documentElement.dataset.contrast = prefs.contrast ? 'on' : 'off'
     document.documentElement.dataset.motion = prefs.motion ? 'on' : 'off'
   },[prefs])
+  const guestAvatar = prefs.guestAvatar
+  const guestPhotoPending = !account && room?.seats.some((seat) =>
+    seat.yours && !seat.abandoned && seat.avatar !== (guestAvatar ?? '🎲'))
+  useEffect(() => {
+    if (connected && guestPhotoPending) run('player:guest-avatar',{avatar:guestAvatar})
+  },[connected,guestPhotoPending,guestAvatar,room?.code,run])
   const online = channel === 'online'
   const match = online ? room?.match : local?.match
   const currentRules = match?.rules || (online && room ? rulesFor(room.settings.mode,room.settings.custom,true) : rulesFor(mode,custom))
